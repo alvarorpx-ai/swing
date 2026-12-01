@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>RPX Swing & Macro · v2.0 Planificador Simple</title>
+<title>RPX Swing & Macro · v2.1 Cuentas & TP Dinámico</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305080f'/%3E%3Cpath d='M14 44 L26 30 L36 36 L50 18' fill='none' stroke='%2310b981' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='18' r='4' fill='%2310b981'/%3E%3C/svg%3E" />
 <style>
 :root {
@@ -243,7 +243,7 @@ canvas {
       <div class="brand-title">RPX <span>Swing & Macro</span></div>
       <div style="font-size:11px; color:var(--text-muted);">Inversión Cripto · Bajo Apalancamiento · Fondeo Progresivo</div>
     </div>
-    <span class="pill green">v2.0 · Planificador Simple</span>
+    <span class="pill green">v2.1 · Cuentas & TP Dinámico</span>
   </div>
 
   <div class="controls">
@@ -441,6 +441,31 @@ canvas {
       </button>
     </div>
 
+    <div class="card" id="fundedMonitorCard">
+      <div class="card-head">
+        <span class="card-title">Monitor Cuentas de Fondeo</span>
+        <span class="pill blue" id="monAccTag">$50,000 · Activa</span>
+      </div>
+      <div class="metrics-row" style="margin-bottom:10px;">
+        <div class="metric-mini">
+          <div class="metric-lbl">Balance Base</div>
+          <div class="metric-val" id="monBalVal">$50,000</div>
+        </div>
+        <div class="metric-mini">
+          <div class="metric-lbl">Meta (+9%)</div>
+          <div class="metric-val" id="monGoalVal" style="color:var(--green);">+$4,500</div>
+        </div>
+        <div class="metric-mini">
+          <div class="metric-lbl">Límite DD (-5%)</div>
+          <div class="metric-val" id="monDdVal" style="color:var(--red);">-$2,500</div>
+        </div>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+        <span>Potencial idea actual al TP:</span>
+        <strong id="monIdeaImpact" style="color:var(--green);">+$0 (+0.00%)</strong>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-head">
         <span class="card-title">Ideas Guardadas (Largo Plazo)</span>
@@ -458,7 +483,7 @@ const FALLBACK_TOP20 = [
   "SUIUSDT","DOTUSDT","SHIBUSDT","LTCUSDT","BCHUSDT",
   "UNIUSDT","NEARUSDT","APTUSDT","ONDOUSDT","AAVEUSDT"
 ];
-const STORAGE_KEY = "rpx_swing_macro_v2_0";
+const STORAGE_KEY = "rpx_swing_macro_v2_1";
 
 let state = {
   top20: FALLBACK_TOP20.map((s, idx) => ({ rank: idx + 1, symbol: s, price: 0, volUsd: 0, changePct: 0 })),
@@ -1197,16 +1222,20 @@ function recalcPlan() {
 
   if (entry <= 0 || sl <= 0 || entry === sl) return;
 
-  const riskUsd = bal * (riskPct / 100);
+  // El tamaño nominal responde directamente al apalancamiento elegido y al riesgo/margen de cuenta:
+  // Base de margen swing acotada (hasta 25% de la cuenta) multiplicada por el apalancamiento (lev),
+  // sin superar el riesgo porcentual deseado sobre la distancia al stop.
+  const riskBudgetUsd = bal * (riskPct / 100);
   const slDistPct = Math.abs(entry - sl) / entry;
-  const maxNotionalByRisk = riskUsd / slDistPct;
-  const maxNotionalByLev = bal * lev;
-  const notional = Math.min(maxNotionalByRisk, maxNotionalByLev);
+  const notionalByRisk = riskBudgetUsd / Math.max(0.0005, slDistPct);
+  const baseMargin = Math.min(bal * 0.25, notionalByRisk / Math.max(1, lev));
+  const notional = baseMargin * lev;
+  const margin = baseMargin;
   const actualRiskUsd = notional * slDistPct;
-  const margin = notional / lev;
 
   const tpDistPct = tp > 0 ? Math.abs(tp - entry) / entry : 0;
   const rewardUsd = notional * tpDistPct;
+  const rewardAccountPct = (rewardUsd / Math.max(1, bal)) * 100;
   const rr = actualRiskUsd > 0 ? rewardUsd / actualRiskUsd : 0;
 
   const goalUsd = bal * 0.09;
@@ -1215,13 +1244,26 @@ function recalcPlan() {
   document.getElementById("outNotional").textContent = `$${notional.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   document.getElementById("outMargin").textContent = `$${margin.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${((margin / bal) * 100).toFixed(0)}% cuenta)`;
   document.getElementById("outRiskUsd").textContent = `-$${actualRiskUsd.toFixed(2)} (-${((actualRiskUsd / bal) * 100).toFixed(2)}%)`;
-  document.getElementById("outRewardUsd").textContent = `+$${rewardUsd.toFixed(2)} (+${((rewardUsd / bal) * 100).toFixed(2)}%)`;
-  document.getElementById("outGoalShare").textContent = `${goalShare.toFixed(0)}% de la meta`;
+  document.getElementById("outRewardUsd").textContent = `+$${rewardUsd.toFixed(2)} (+${rewardAccountPct.toFixed(2)}% cuenta)`;
+  document.getElementById("outGoalShare").textContent = `${goalShare.toFixed(0)}% de la meta (+${rewardAccountPct.toFixed(2)}%)`;
   document.getElementById("goalBar").style.width = `${goalShare}%`;
 
   const rrBadge = document.getElementById("rrBadge");
   rrBadge.textContent = `R:B 1 : ${rr.toFixed(1)}`;
   rrBadge.className = rr >= 2.5 ? "pill green" : (rr >= 1.5 ? "pill amber" : "pill red");
+
+  const monTag = document.getElementById("monAccTag");
+  const monBalVal = document.getElementById("monBalVal");
+  const monGoalVal = document.getElementById("monGoalVal");
+  const monDdVal = document.getElementById("monDdVal");
+  const monIdeaImpact = document.getElementById("monIdeaImpact");
+  if (monTag) {
+    monTag.textContent = `$${bal.toLocaleString("en-US", { maximumFractionDigits: 0 })} · ${lev}x`;
+    monBalVal.textContent = `$${bal.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    monGoalVal.textContent = `+$${(bal * 0.09).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    monDdVal.textContent = `-$${(bal * 0.05).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    monIdeaImpact.textContent = `+$${rewardUsd.toFixed(2)} (+${rewardAccountPct.toFixed(2)}%)`;
+  }
 
   drawChart();
 }
@@ -1404,7 +1446,7 @@ document.getElementById("downloadBtn").onclick = () => {
   const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "RPX_Swing_Macro_v2_0.html";
+  a.download = "RPX_Swing_Macro_v2_1.html";
   a.click();
 };
 
