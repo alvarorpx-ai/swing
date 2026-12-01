@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>RPX Swing & Macro · v1.0</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305080f'/%3E%3Cpath d='M14 44 L26 30 L36 36 L50 18' fill='none' stroke='%2310b981' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='18' r='4' fill='%2310b981'/%3E%3C/svg%3E" />
+<style>
+:root {
+  --bg-main: #060911;
+  --bg-card: #0d131f;
+  --bg-elevated: #141c2e;
+  --border: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-bg: rgba(56, 189, 248, 0.14);
+  --green: #10b981;
+  --green-bg: rgba(16, 185, 129, 0.14);
+  --red: #f43f5e;
+  --red-bg: rgba(244, 63, 94, 0.14);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245, 158, 11, 0.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+header {
+  background: rgba(6, 9, 17, 0.92);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo-box {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--green-bg); border: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+.brand-title span { color: var(--green); }
+.pill {
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted);
+}
+.pill.green { background: var(--green-bg); color: var(--green); border-color: rgba(16, 185, 129, 0.35); }
+.pill.blue { background: var(--accent-bg); color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+.pill.amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+.pill.red { background: var(--red-bg); color: var(--red); border-color: rgba(244, 63, 94, 0.35); }
+
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+select, input, button {
+  background: var(--bg-card); color: var(--text-main);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; outline: none;
+}
+select:focus, input:focus { border-color: var(--accent); }
+button { cursor: pointer; transition: all 0.15s; }
+button:hover { background: var(--bg-elevated); }
+button.btn-primary { background: var(--green); color: #04130d; border: none; font-weight: 800; }
+button.btn-primary:hover { filter: brightness(1.08); }
+
+.container {
+  max-width: 1420px; width: 100%; margin: 0 auto;
+  padding: 18px 24px;
+  display: grid; grid-template-columns: 1fr 380px; gap: 18px;
+  flex: 1;
+}
+.left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px 18px;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; gap: 8px; flex-wrap: wrap;
+}
+.card-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+
+/* Radar de Activos */
+.radar-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+}
+.asset-tile {
+  background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 12px; padding: 11px 13px; cursor: pointer;
+  transition: all 0.15s;
+}
+.asset-tile:hover { border-color: var(--text-muted); }
+.asset-tile.selected { border-color: var(--green); background: rgba(16, 185, 129, 0.06); }
+.asset-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.asset-sym { font-weight: 800; font-size: 13px; }
+.asset-price { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.asset-meta { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; }
+
+/* Gráfico */
+.chart-wrap { position: relative; height: 370px; width: 100%; }
+canvas {
+  width: 100%; height: 100%; display: block;
+  background: #04070d; border-radius: 12px; border: 1px solid var(--border);
+}
+.legend-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 10px; font-size: 11px; color: var(--text-muted); flex-wrap: wrap; gap: 8px;
+}
+.legend-items { display: flex; gap: 14px; align-items: center; }
+.dot-leg { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+/* Veredicto Visual */
+.verdict-box {
+  background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.verdict-header { display: flex; justify-content: space-between; align-items: center; }
+.verdict-headline { font-size: 15px; font-weight: 800; }
+.metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.metric-mini {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px;
+}
+.metric-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+.metric-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+/* Planificador Swing */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.field input { width: 100%; font-variant-numeric: tabular-nums; }
+
+.plan-summary {
+  background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; margin-top: 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sum-line { display: flex; justify-content: space-between; font-size: 12px; }
+.sum-line strong { font-variant-numeric: tabular-nums; }
+
+.progress-wrap { margin-top: 6px; }
+.progress-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; color: var(--text-muted); }
+.bar { height: 7px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width 0.3s; }
+
+.thesis-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+.thesis-item {
+  background: var(--bg-main); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; font-size: 12px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+
+@media (max-width: 1000px) {
+  .container { grid-template-columns: 1fr; }
+  .radar-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+        <polyline points="16 7 22 7 22 13"></polyline>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">RPX <span>Swing & Macro</span></div>
+      <div style="font-size:11px; color:var(--text-muted);">Inversión Cripto · Bajo Apalancamiento · Fondeo Progresivo</div>
+    </div>
+    <span class="pill green">v1.0 Visual</span>
+  </div>
+
+  <div class="controls">
+    <select id="symbolSelect">
+      <option value="BTCUSDT">BTC / USDT</option>
+      <option value="ETHUSDT">ETH / USDT</option>
+      <option value="SOLUSDT">SOL / USDT</option>
+      <option value="ONDOUSDT">ONDO / USDT</option>
+    </select>
+    <select id="tfSelect">
+      <option value="4h" selected>4H (Swing)</option>
+      <option value="1d">1D (Macro)</option>
+    </select>
+    <button id="refreshBtn">Actualizar Datos</button>
+    <button id="downloadBtn" class="btn-primary">Guardar HTML</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- COLUMNA IZQUIERDA: RADAR + GRÁFICO ESTRUCTURAL -->
+  <div class="left-col">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Radar Multi-Activo (Tendencia & Oportunidad)</span>
+        <span class="pill blue" id="feedStatus">Conectando a mercado...</span>
+      </div>
+      <div class="radar-grid" id="radarGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div style="display:flex; align-items:baseline; gap:10px;">
+          <span style="font-size:20px; font-weight:800;" id="activeSymTitle">BTCUSDT</span>
+          <span style="font-size:20px; font-weight:800; color:var(--green);" id="activePriceTitle">--</span>
+          <span class="pill" id="activeTrendBadge">Analizando...</span>
+        </div>
+        <div class="legend-items">
+          <span><i class="dot-leg" style="background:#38bdf8;"></i>EMA 20</span>
+          <span><i class="dot-leg" style="background:#f59e0b;"></i>EMA 50</span>
+          <span><i class="dot-leg" style="background:#10b981;"></i>Zona Compra</span>
+          <span><i class="dot-leg" style="background:#f43f5e;"></i>Stop Estructural</span>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="swingCanvas"></canvas>
+      </div>
+
+      <div class="legend-bar">
+        <span id="hoverInfo">Pasa el ratón por el gráfico para inspeccionar niveles clave de swing</span>
+        <span id="rangeInfo">Soporte Mayor: -- | Resistencia Mayor: --</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUMNA DERECHA: VEREDICTO + PLANIFICADOR SWING + SEGUIMIENTO -->
+  <div class="right-col">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Lectura & Consejo de Posición</span>
+        <span class="pill" id="scorePill">0 / 3</span>
+      </div>
+
+      <div class="verdict-box">
+        <div class="verdict-header">
+          <span class="verdict-headline" id="verdictTitle">Evaluando estructura...</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); line-height:1.45;" id="verdictDesc">
+          Cargando velas de temporalidad alta para identificar tendencia, retroceso a media y relación riesgo/beneficio.
+        </p>
+        <div class="metrics-row">
+          <div class="metric-mini">
+            <div class="metric-lbl">Tendencia</div>
+            <div class="metric-val" id="mTrend">--</div>
+          </div>
+          <div class="metric-mini">
+            <div class="metric-lbl">Posición Rango</div>
+            <div class="metric-val" id="mRange">--</div>
+          </div>
+          <div class="metric-mini">
+            <div class="metric-lbl">RSI (14)</div>
+            <div class="metric-val" id="mRsi">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Planificador Swing · Bajo Riesgo</span>
+        <span class="pill green" id="rrBadge">R:B 1 : 3.0</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Cuenta Fondeo ($)</label>
+          <input type="number" id="accBalance" value="50000" step="1000" />
+        </div>
+        <div class="field">
+          <label>Riesgo por Idea (%)</label>
+          <input type="number" id="riskPct" value="1.0" step="0.25" min="0.25" max="3" />
+        </div>
+        <div class="field">
+          <label>Apalancamiento Máx (x)</label>
+          <input type="number" id="leverageInput" value="3" step="1" min="1" max="5" />
+        </div>
+        <div class="field">
+          <label>Precio Entrada ($)</label>
+          <input type="number" id="entryInput" step="any" />
+        </div>
+        <div class="field">
+          <label>Stop Estructural ($)</label>
+          <input type="number" id="slInput" step="any" />
+        </div>
+        <div class="field">
+          <label>Objetivo Largo ($)</label>
+          <input type="number" id="tpInput" step="any" />
+        </div>
+      </div>
+
+      <div class="plan-summary">
+        <div class="sum-line">
+          <span style="color:var(--text-muted);">Tamaño Posición (Nominal):</span>
+          <strong id="outNotional">$0</strong>
+        </div>
+        <div class="sum-line">
+          <span style="color:var(--text-muted);">Margen Requerido (Apal. bajo):</span>
+          <strong id="outMargin" style="color:var(--accent);">$0</strong>
+        </div>
+        <div class="sum-line">
+          <span style="color:var(--text-muted);">Pérdida Máxima si toca Stop:</span>
+          <strong id="outRiskUsd" style="color:var(--red);">-$0</strong>
+        </div>
+        <div class="sum-line">
+          <span style="color:var(--text-muted);">Beneficio Estimado en Objetivo:</span>
+          <strong id="outRewardUsd" style="color:var(--green);">+$0</strong>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span>Aporte a meta de fondeo (+9%)</span>
+            <strong id="outGoalShare">0% de la meta</strong>
+          </div>
+          <div class="bar"><div class="bar-fill" id="goalBar" style="width:0%;"></div></div>
+        </div>
+      </div>
+
+      <button id="saveIdeaBtn" class="btn-primary" style="width:100%; margin-top:12px; padding:9px;">
+        Guardar Idea en Seguimiento
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Ideas Guardadas (Largo Plazo)</span>
+        <button id="clearIdeasBtn" style="padding:3px 8px; font-size:11px;">Limpiar</button>
+      </div>
+      <div class="thesis-list" id="ideasList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WATCHLIST = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "ONDOUSDT"];
+const STORAGE_KEY = "rpx_swing_macro_v1";
+
+let state = {
+  symbol: "BTCUSDT",
+  tf: "4h",
+  market: {},
+  hoverY: null,
+  ideas: []
+};
+
+function loadIdeas() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state.ideas = JSON.parse(raw) || [];
+  } catch (e) {}
+}
+function saveIdeas() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.ideas)); } catch (e) {}
+}
+
+function fmt(val, sym = state.symbol) {
+  if (!val || isNaN(val)) return "--";
+  return Number(val).toFixed(sym === "ONDOUSDT" ? 4 : 2);
+}
+
+function calcEMA(values, period) {
+  if (!values.length) return [];
+  const k = 2 / (period + 1);
+  let ema = [values[0]];
+  for (let i = 1; i < values.length; i++) {
+    ema.push(values[i] * k + ema[i - 1] * (1 - k));
+  }
+  return ema;
+}
+
+function calcRSI(closes, period = 14) {
+  if (closes.length <= period) return 50;
+  let gains = 0, losses = 0;
+  for (let i = closes.length - period; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    if (diff >= 0) gains += diff;
+    else losses -= diff;
+  }
+  if (losses === 0) return 100;
+  const rs = (gains / period) / (losses / period);
+  return 100 - (100 / (1 + rs));
+}
+
+async function fetchCandles(sym, tf, limit = 120) {
+  const urls = [
+    `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${tf}&limit=${limit}`,
+    `https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${tf}&limit=${limit}`
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (Array.isArray(d) && d.length > 20) {
+        return d.map(k => ({
+          time: +k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5]
+        }));
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+function analyzeAsset(candles) {
+  const closes = candles.map(c => c.close);
+  const ema20 = calcEMA(closes, 20);
+  const ema50 = calcEMA(closes, 50);
+  const last = closes[closes.length - 1];
+  const e20 = ema20[ema20.length - 1];
+  const e50 = ema50[ema50.length - 1];
+  const rsi = calcRSI(closes, 14);
+
+  const recent = candles.slice(-60);
+  const sup = Math.min(...recent.map(c => c.low));
+  const res = Math.max(...recent.map(c => c.high));
+  const rangePos = ((last - sup) / Math.max(0.0001, res - sup)) * 100;
+
+  let trend = "Lateral";
+  let signal = "Esperar zona";
+  let badgeClass = "amber";
+  let score = 1;
+  let desc = "El activo está en medio del rango estructural. Conviene esperar un apoyo claro en soporte o ruptura confirmada.";
+
+  if (last > e20 && e20 > e50) {
+    trend = "Alcista";
+    if (rangePos <= 65 && rsi < 68) {
+      signal = "Zona Compra Swing";
+      badgeClass = "green";
+      score = 3;
+      desc = "Tendencia alcista limpia (precio > EMA 20 > EMA 50) sin sobrecompra extrema. Buen contexto para buscar largos escalonados con stop bajo soporte.";
+    } else {
+      signal = "Alcista Extendido";
+      badgeClass = "amber";
+      score = 2;
+      desc = "Tendencia alcista fuerte, pero el precio está cerca de resistencia o exigido. Mejor esperar retroceso hacia la EMA 20.";
+    }
+  } else if (last < e20 && e20 < e50) {
+    trend = "Bajista";
+    if (rangePos >= 35 && rsi > 32) {
+      signal = "Sesgo Bajista / Short";
+      badgeClass = "red";
+      score = 3;
+      desc = "Estructura bajista (precio < EMA 20 < EMA 50). Evita comprar caídas antes de tiempo; solo cortos en retesteo de medias o esperar suelo confirmado.";
+    } else {
+      signal = "Sobreventa en Suelo";
+      badgeClass = "amber";
+      score = 2;
+      desc = "Tendencia bajista acercándose a soporte mayor. Vigilar posible giro o acumulación institucional antes de entrar.";
+    }
+  }
+
+  // Niveles sugeridos para planificador
+  const suggestedEntry = last;
+  const suggestedSl = trend === "Bajista" ? Number(fmt(res * 1.005)) : Number(fmt(sup * 0.992));
+  const dist = Math.abs(suggestedEntry - suggestedSl);
+  const suggestedTp = trend === "Bajista"
+    ? Number(fmt(Math.max(sup * 0.98, suggestedEntry - dist * 3)))
+    : Number(fmt(Math.max(res, suggestedEntry + dist * 3)));
+
+  return {
+    candles, ema20, ema50, last, sup, res, rangePos, rsi,
+    trend, signal, badgeClass, score, desc,
+    suggestedEntry, suggestedSl, suggestedTp
+  };
+}
+
+async function refreshAll() {
+  const statusEl = document.getElementById("feedStatus");
+  statusEl.textContent = "Actualizando mercado...";
+  statusEl.className = "pill amber";
+
+  for (const sym of WATCHLIST) {
+    const data = await fetchCandles(sym, state.tf, 120);
+    if (data) {
+      state.market[sym] = analyzeAsset(data);
+    }
+  }
+
+  statusEl.textContent = `En vivo · ${state.tf.toUpperCase()}`;
+  statusEl.className = "pill green";
+  renderRadar();
+  selectSymbol(state.symbol, true);
+}
+
+function renderRadar() {
+  const grid = document.getElementById("radarGrid");
+  grid.innerHTML = WATCHLIST.map(sym => {
+    const info = state.market[sym];
+    const selected = sym === state.symbol ? "selected" : "";
+    if (!info) {
+      return `<div class="asset-tile ${selected}" onclick="selectSymbol('${sym}', true)">
+        <div class="asset-top"><span class="asset-sym">${sym.replace("USDT","")}</span><span class="pill">--</span></div>
+        <div class="asset-price">Cargando...</div>
+      </div>`;
+    }
+    return `<div class="asset-tile ${selected}" onclick="selectSymbol('${sym}', true)">
+      <div class="asset-top">
+        <span class="asset-sym">${sym.replace("USDT", "")}</span>
+        <span class="pill ${info.badgeClass}">${info.trend}</span>
+      </div>
+      <div class="asset-price">$${fmt(info.last, sym)}</div>
+      <div class="asset-meta">
+        <span>RSI ${info.rsi.toFixed(0)}</span>
+        <span>Rango ${info.rangePos.toFixed(0)}%</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function selectSymbol(sym, resetPlanner = false) {
+  state.symbol = sym;
+  document.getElementById("symbolSelect").value = sym;
+  renderRadar();
+
+  const info = state.market[sym];
+  if (!info) return;
+
+  document.getElementById("activeSymTitle").textContent = sym;
+  document.getElementById("activePriceTitle").textContent = `$${fmt(info.last, sym)}`;
+  const badge = document.getElementById("activeTrendBadge");
+  badge.textContent = info.signal;
+  badge.className = `pill ${info.badgeClass}`;
+
+  document.getElementById("scorePill").textContent = `${info.score} / 3`;
+  document.getElementById("scorePill").className = `pill ${info.badgeClass}`;
+  document.getElementById("verdictTitle").textContent = info.signal;
+  document.getElementById("verdictDesc").textContent = info.desc;
+  document.getElementById("mTrend").textContent = info.trend;
+  document.getElementById("mRange").textContent = `${info.rangePos.toFixed(0)}%`;
+  document.getElementById("mRsi").textContent = info.rsi.toFixed(1);
+  document.getElementById("rangeInfo").textContent = `Soporte Mayor: $${fmt(info.sup, sym)} | Resistencia Mayor: $${fmt(info.res, sym)}`;
+
+  if (resetPlanner) {
+    document.getElementById("entryInput").value = fmt(info.suggestedEntry, sym);
+    document.getElementById("slInput").value = fmt(info.suggestedSl, sym);
+    document.getElementById("tpInput").value = fmt(info.suggestedTp, sym);
+  }
+  recalcPlan();
+  drawChart();
+}
+
+function recalcPlan() {
+  const bal = parseFloat(document.getElementById("accBalance").value) || 50000;
+  const riskPct = parseFloat(document.getElementById("riskPct").value) || 1.0;
+  const lev = Math.max(1, parseFloat(document.getElementById("leverageInput").value) || 3);
+  const entry = parseFloat(document.getElementById("entryInput").value) || 0;
+  const sl = parseFloat(document.getElementById("slInput").value) || 0;
+  const tp = parseFloat(document.getElementById("tpInput").value) || 0;
+
+  if (entry <= 0 || sl <= 0 || entry === sl) return;
+
+  const riskUsd = bal * (riskPct / 100);
+  const slDistPct = Math.abs(entry - sl) / entry;
+  const maxNotionalByRisk = riskUsd / slDistPct;
+  const maxNotionalByLev = bal * lev;
+  const notional = Math.min(maxNotionalByRisk, maxNotionalByLev);
+  const actualRiskUsd = notional * slDistPct;
+  const margin = notional / lev;
+
+  const tpDistPct = tp > 0 ? Math.abs(tp - entry) / entry : 0;
+  const rewardUsd = notional * tpDistPct;
+  const rr = actualRiskUsd > 0 ? rewardUsd / actualRiskUsd : 0;
+
+  const goalUsd = bal * 0.09; // Meta típica 9%
+  const goalShare = Math.min(100, (rewardUsd / Math.max(1, goalUsd)) * 100);
+
+  document.getElementById("outNotional").textContent = `$${notional.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  document.getElementById("outMargin").textContent = `$${margin.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${((margin / bal) * 100).toFixed(0)}% cuenta)`;
+  document.getElementById("outRiskUsd").textContent = `-$${actualRiskUsd.toFixed(2)} (-${((actualRiskUsd / bal) * 100).toFixed(2)}%)`;
+  document.getElementById("outRewardUsd").textContent = `+$${rewardUsd.toFixed(2)} (+${((rewardUsd / bal) * 100).toFixed(2)}%)`;
+  document.getElementById("outGoalShare").textContent = `${goalShare.toFixed(0)}% de la meta`;
+  document.getElementById("goalBar").style.width = `${goalShare}%`;
+
+  const rrBadge = document.getElementById("rrBadge");
+  rrBadge.textContent = `R:B 1 : ${rr.toFixed(1)}`;
+  rrBadge.className = rr >= 2.5 ? "pill green" : (rr >= 1.5 ? "pill amber" : "pill red");
+
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = document.getElementById("swingCanvas");
+  const info = state.market[state.symbol];
+  if (!canvas || !info) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+
+  const data = info.candles.slice(-85);
+  const e20 = info.ema20.slice(-85);
+  const e50 = info.ema50.slice(-85);
+
+  const entry = parseFloat(document.getElementById("entryInput").value) || info.last;
+  const sl = parseFloat(document.getElementById("slInput").value) || info.suggestedSl;
+  const tp = parseFloat(document.getElementById("tpInput").value) || info.suggestedTp;
+
+  let minP = Math.min(...data.map(c => c.low), sl);
+  let maxP = Math.max(...data.map(c => c.high), tp);
+  const pad = (maxP - minP) * 0.08;
+  minP -= pad; maxP += pad;
+
+  const padR = 72, plotW = W - padR, plotH = H - 20;
+  const yOf = p => 10 + ((maxP - p) / (maxP - minP)) * plotH;
+
+  // Grid horizontal
+  ctx.strokeStyle = "#111827"; ctx.fillStyle = "#64748b"; ctx.font = "11px monospace";
+  for (let i = 0; i <= 5; i++) {
+    const p = minP + ((maxP - minP) * i) / 5;
+    const y = yOf(p);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+    ctx.fillText(fmt(p), plotW + 6, y + 4);
+  }
+
+  // Zona visual de Stop y Objetivo
+  const yEntry = yOf(entry), ySl = yOf(sl), yTp = yOf(tp);
+  ctx.fillStyle = "rgba(16, 185, 129, 0.07)";
+  ctx.fillRect(0, Math.min(yEntry, yTp), plotW, Math.abs(yTp - yEntry));
+  ctx.fillStyle = "rgba(244, 63, 94, 0.07)";
+  ctx.fillRect(0, Math.min(yEntry, ySl), plotW, Math.abs(ySl - yEntry));
+
+  // Velas
+  const stepX = plotW / data.length;
+  data.forEach((c, i) => {
+    const x = i * stepX + stepX * 0.5;
+    const bull = c.close >= c.open;
+    ctx.strokeStyle = bull ? "#10b981" : "#f43f5e";
+    ctx.fillStyle = bull ? "#10b981" : "#f43f5e";
+    ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
+    const top = yOf(Math.max(c.open, c.close));
+    const h = Math.max(2, Math.abs(yOf(c.close) - yOf(c.open)));
+    ctx.fillRect(x - stepX * 0.3, top, stepX * 0.6, h);
+  });
+
+  // EMAs
+  const drawLine = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    arr.forEach((val, i) => {
+      const x = i * stepX + stepX * 0.5, y = yOf(val);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.lineWidth = 1;
+  };
+  drawLine(e20, "#38bdf8");
+  drawLine(e50, "#f59e0b");
+
+  // Líneas de Planificación (Entrada, SL, TP)
+  const drawHLevel = (price, color, label) => {
+    const y = yOf(price);
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+    ctx.fillStyle = color;
+    ctx.fillRect(8, y - 16, ctx.measureText(`${label}: $${fmt(price)}`).width + 10, 15);
+    ctx.fillStyle = "#04070d"; ctx.font = "bold 10px monospace";
+    ctx.fillText(`${label}: $${fmt(price)}`, 13, y - 5);
+  };
+  drawHLevel(tp, "#10b981", "OBJETIVO");
+  drawHLevel(entry, "#38bdf8", "ENTRADA");
+  drawHLevel(sl, "#f43f5e", "STOP");
+
+  // Cursor interactivo
+  if (state.hoverY !== null && state.hoverY >= 10 && state.hoverY <= 10 + plotH) {
+    const hp = maxP - ((state.hoverY - 10) / plotH) * (maxP - minP);
+    ctx.setLineDash([2, 2]); ctx.strokeStyle = "#94a3b8";
+    ctx.beginPath(); ctx.moveTo(0, state.hoverY); ctx.lineTo(plotW, state.hoverY); ctx.stroke();
+    ctx.setLineDash([]);
+    document.getElementById("hoverInfo").innerHTML = `Nivel señalado en ${state.symbol}: <strong style="color:#fff;">$${fmt(hp)}</strong>`;
+  }
+}
+
+function renderIdeas() {
+  const list = document.getElementById("ideasList");
+  if (!state.ideas.length) {
+    list.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:14px;">Aún no hay ideas guardadas.</div>`;
+    return;
+  }
+  list.innerHTML = state.ideas.slice().reverse().map((item, idx) => `
+    <div class="thesis-item">
+      <div>
+        <strong>${item.symbol} (${item.tf}) · ${item.lev}x</strong>
+        <div style="color:var(--text-muted); font-size:11px; margin-top:2px;">
+          IN: $${item.entry} · SL: $${item.sl} · TP: $${item.tp}
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <span class="pill green">${item.rr}</span>
+        <div style="font-size:10px; color:var(--text-muted); margin-top:3px;">${item.date}</div>
+      </div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("symbolSelect").onchange = e => selectSymbol(e.target.value, true);
+document.getElementById("tfSelect").onchange = e => { state.tf = e.target.value; refreshAll(); };
+document.getElementById("refreshBtn").onclick = refreshAll;
+["accBalance", "riskPct", "leverageInput", "entryInput", "slInput", "tpInput"].forEach(id => {
+  document.getElementById(id).oninput = recalcPlan;
+});
+
+document.getElementById("saveIdeaBtn").onclick = () => {
+  state.ideas.push({
+    symbol: state.symbol,
+    tf: state.tf,
+    lev: document.getElementById("leverageInput").value,
+    entry: document.getElementById("entryInput").value,
+    sl: document.getElementById("slInput").value,
+    tp: document.getElementById("tpInput").value,
+    rr: document.getElementById("rrBadge").textContent,
+    date: new Date().toLocaleDateString("es-ES")
+  });
+  saveIdeas();
+  renderIdeas();
+};
+
+document.getElementById("clearIdeasBtn").onclick = () => {
+  state.ideas = [];
+  saveIdeas();
+  renderIdeas();
+};
+
+document.getElementById("downloadBtn").onclick = () => {
+  const blob = new Blob(["<!DOCTYPE html>
+" + document.documentElement.outerHTML], { type: "text/html" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "RPX_Swing_Macro_v1.html";
+  a.click();
+};
+
+const canvasEl = document.getElementById("swingCanvas");
+canvasEl.addEventListener("pointermove", e => {
+  const rect = canvasEl.getBoundingClientRect();
+  state.hoverY = e.clientY - rect.top;
+  drawChart();
+});
+canvasEl.addEventListener("pointerleave", () => {
+  state.hoverY = null;
+  document.getElementById("hoverInfo").textContent = "Pasa el ratón por el gráfico para inspeccionar niveles clave de swing";
+  drawChart();
+});
+
+window.addEventListener("resize", drawChart);
+
+loadIdeas();
+renderIdeas();
+refreshAll();
+</script>
+</body>
+</html>
