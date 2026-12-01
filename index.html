@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>RPX Swing & Macro · v1.5 Auditado</title>
+<title>RPX Swing & Macro · v1.6 Directo</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305080f'/%3E%3Cpath d='M14 44 L26 30 L36 36 L50 18' fill='none' stroke='%2310b981' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='18' r='4' fill='%2310b981'/%3E%3C/svg%3E" />
 <style>
 :root {
@@ -234,7 +234,7 @@ canvas {
       <div class="brand-title">RPX <span>Swing & Macro</span></div>
       <div style="font-size:11px; color:var(--text-muted);">Inversión Cripto · Bajo Apalancamiento · Fondeo Progresivo</div>
     </div>
-    <span class="pill green">v1.5 · Tendencia + Retroceso Auditado</span>
+    <span class="pill green">v1.6 · Directo Activo</span>
   </div>
 
   <div class="controls">
@@ -427,7 +427,7 @@ const FALLBACK_TOP20 = [
   "SUIUSDT","DOTUSDT","SHIBUSDT","LTCUSDT","BCHUSDT",
   "UNIUSDT","NEARUSDT","APTUSDT","ONDOUSDT","AAVEUSDT"
 ];
-const STORAGE_KEY = "rpx_swing_macro_v1_5";
+const STORAGE_KEY = "rpx_swing_macro_v1_6";
 
 let state = {
   top20: FALLBACK_TOP20.map((s, idx) => ({ rank: idx + 1, symbol: s, price: 0, volUsd: 0, changePct: 0 })),
@@ -537,6 +537,24 @@ async function loadTop20ByVolume() {
       }
     }
   }
+  const bybitTickers = await fetchJsonWithTimeout("https://api.bybit.com/v5/market/tickers?category=linear", 5000);
+  if (bybitTickers && bybitTickers.result && Array.isArray(bybitTickers.result.list)) {
+    const ranked = bybitTickers.result.list
+      .filter(item => item.symbol && item.symbol.endsWith("USDT") && !excluded.has(item.symbol))
+      .map(item => ({
+        symbol: item.symbol,
+        price: parseFloat(item.lastPrice) || 0,
+        volUsd: parseFloat(item.turnover24h) || 0,
+        changePct: (parseFloat(item.price24hPcnt) || 0) * 100
+      }))
+      .sort((a, b) => b.volUsd - a.volUsd)
+      .slice(0, 20)
+      .map((item, idx) => ({ ...item, rank: idx + 1 }));
+    if (ranked.length >= 15) {
+      state.top20 = ranked;
+    }
+  }
+
   renderDropdownList(document.getElementById("coinSearchInput").value);
   updatePickerButtonLabel();
 }
@@ -588,6 +606,14 @@ async function fetchCandles(sym, tf, limit = 120) {
       }));
     }
   }
+  const bybitTf = tf === "1d" ? "D" : (tf === "1h" ? "60" : "240");
+  const bybitData = await fetchJsonWithTimeout(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${bybitTf}&limit=${limit}`, 4500);
+  if (bybitData && bybitData.result && Array.isArray(bybitData.result.list) && bybitData.result.list.length > 20) {
+    return bybitData.result.list.slice().reverse().map(k => ({
+      time: +k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], vol: +k[5]
+    }));
+  }
+
   const gran = tf === "1d" ? 86400 : (tf === "1h" ? 3600 : 14400);
   const cbData = await fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/${sym.replace("USDT", "-USD")}/candles?granularity=${gran}`, 4500);
   if (Array.isArray(cbData) && cbData.length > 20) {
@@ -704,10 +730,17 @@ function connectLiveStreams() {
     };
 
     kWs.onerror = () => {
-      statusEl.textContent = `Actualizando REST · ${state.symbol}`;
-      statusEl.className = "pill amber";
+      connectBybitFallbackStream();
     };
-  } catch (e) {}
+    setTimeout(() => {
+      if (state.klineWs === kWs && kWs.readyState !== WebSocket.OPEN) {
+        try { kWs.close(); } catch (e) {}
+        connectBybitFallbackStream();
+      }
+    }, 4000);
+  } catch (e) {
+    connectBybitFallbackStream();
+  }
 
   // Stream de miniTicker en vivo para Top 20
   try {
@@ -739,6 +772,49 @@ function connectLiveStreams() {
       } catch (e) {}
     };
   } catch (e) {}
+}
+
+
+function connectBybitFallbackStream() {
+  const statusEl = document.getElementById("feedStatus");
+  const bybitTf = state.tf === "1d" ? "D" : (state.tf === "1h" ? "60" : "240");
+  try {
+    const bWs = new WebSocket("wss://stream.bybit.com/v5/public/linear");
+    state.klineWs = bWs;
+    bWs.onopen = () => {
+      statusEl.textContent = `Bybit Directo · ${state.symbol} ${state.tf.toUpperCase()}`;
+      statusEl.className = "pill green";
+      bWs.send(JSON.stringify({ op: "subscribe", args: [`kline.${bybitTf}.${state.symbol}`] }));
+    };
+    bWs.onmessage = evt => {
+      try {
+        const msg = JSON.parse(evt.data);
+        if (!msg.data || !Array.isArray(msg.data) || !msg.data.length) return;
+        const k = msg.data[0];
+        const liveCandle = {
+          time: +k.start, open: +k.open, high: +k.high, low: +k.low, close: +k.close, vol: +k.volume
+        };
+        const info = state.market[state.symbol];
+        if (info && info.candles.length) {
+          const lastIdx = info.candles.length - 1;
+          if (info.candles[lastIdx].time === liveCandle.time) {
+            info.candles[lastIdx] = liveCandle;
+          } else if (liveCandle.time > info.candles[lastIdx].time) {
+            info.candles.push(liveCandle);
+            if (info.candles.length > 150) info.candles.shift();
+          }
+          state.market[state.symbol] = analyzeAsset(info.candles);
+          syncTop20Price(state.symbol, liveCandle.close);
+          updateActiveHeaderAndVerdict(state.symbol, false);
+          renderRadar();
+          drawChart();
+        }
+      } catch (e) {}
+    };
+  } catch (e) {
+    statusEl.textContent = `Modo REST · ${state.symbol}`;
+    statusEl.className = "pill amber";
+  }
 }
 
 function syncTop20Price(sym, price) {
@@ -1228,11 +1304,10 @@ document.getElementById("clearIdeasBtn").onclick = () => {
 };
 
 document.getElementById("downloadBtn").onclick = () => {
-  const blob = new Blob(["<!DOCTYPE html>
-" + document.documentElement.outerHTML], { type: "text/html" });
+  const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "RPX_Swing_Macro_v1_5.html";
+  a.download = "RPX_Swing_Macro_v1_6.html";
   a.click();
 };
 
