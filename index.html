@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>RPX Swing & Macro · v1.6 Directo</title>
+<title>RPX Swing & Macro · v2.0 Planificador Simple</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2305080f'/%3E%3Cpath d='M14 44 L26 30 L36 36 L50 18' fill='none' stroke='%2310b981' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='18' r='4' fill='%2310b981'/%3E%3C/svg%3E" />
 <style>
 :root {
@@ -192,6 +192,15 @@ canvas {
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
 .field input { width: 100%; font-variant-numeric: tabular-nums; }
+.cap-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+.cap-chip {
+  padding: 6px 4px; font-size: 11px; font-weight: 800; text-align: center;
+  border-radius: 9px; background: var(--bg-main); border: 1px solid var(--border); color: var(--text-muted);
+}
+.cap-chip.active {
+  background: var(--accent-bg); border-color: var(--accent); color: var(--accent);
+}
+.rec-hint { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
 .plan-summary {
   background: var(--bg-main); border: 1px solid var(--border);
@@ -234,7 +243,7 @@ canvas {
       <div class="brand-title">RPX <span>Swing & Macro</span></div>
       <div style="font-size:11px; color:var(--text-muted);">Inversión Cripto · Bajo Apalancamiento · Fondeo Progresivo</div>
     </div>
-    <span class="pill green">v1.6 · Directo Activo</span>
+    <span class="pill green">v2.0 · Planificador Simple</span>
   </div>
 
   <div class="controls">
@@ -304,7 +313,13 @@ canvas {
           <span class="card-title">Análisis Diario de Entradas</span>
           <span style="font-size:11px; color:var(--text-muted); margin-left:8px;" id="dailyUpdateMeta">Sincronizando ciclo diario...</span>
         </div>
-        <span class="pill blue" id="dailyCandidatesBadge">0 candidatas</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select id="horizonSelect" style="padding:4px 10px; font-size:11px;">
+            <option value="1w" selected>Plazo: 1 Semana</option>
+            <option value="2w">Plazo: 2 Semanas</option>
+          </select>
+          <span class="pill blue" id="dailyCandidatesBadge">0 candidatas</span>
+        </div>
       </div>
       <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px; line-height:1.45;" id="dailyBriefSummary">
         Evaluando las 20 criptomonedas con mayor volumen para filtrar solo setups con estructura limpia, nivel claro y R:B atractivo. Si no hay confluencia real, se marca como esperar en vez de forzar entradas.
@@ -347,34 +362,50 @@ canvas {
 
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Planificador Swing · Bajo Riesgo</span>
-        <span class="pill green" id="rrBadge">R:B 1 : 3.0</span>
+        <span class="card-title">Planificador Simple · Paso a Paso</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="resetRecommendedBtn" style="padding:3px 8px; font-size:10px;">Usar Recomendados</button>
+          <span class="pill green" id="rrBadge">R:B 1 : 3.0</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:8px;">
+        <label>Capital de Cuenta de Fondeo ($)</label>
+        <div class="cap-chips" id="capChips">
+          <button type="button" class="cap-chip" data-cap="5000">$5k</button>
+          <button type="button" class="cap-chip" data-cap="10000">$10k</button>
+          <button type="button" class="cap-chip" data-cap="25000">$25k</button>
+          <button type="button" class="cap-chip active" data-cap="50000">$50k</button>
+          <button type="button" class="cap-chip" data-cap="100000">$100k</button>
+        </div>
+        <input type="number" id="accBalance" value="50000" step="1000" />
       </div>
 
       <div class="form-grid">
         <div class="field">
-          <label>Cuenta Fondeo ($)</label>
-          <input type="number" id="accBalance" value="50000" step="1000" />
+          <label>Apalancamiento Rec. (x)</label>
+          <input type="number" id="leverageInput" value="2" step="1" min="1" max="10" />
+          <span class="rec-hint" id="recLevHint">Recomendado: 2x</span>
         </div>
         <div class="field">
-          <label>Riesgo por Idea (%)</label>
+          <label>Riesgo por Operación (%)</label>
           <input type="number" id="riskPct" value="1.0" step="0.25" min="0.25" max="3" />
+          <span class="rec-hint">Recomendado: 1.0%</span>
         </div>
         <div class="field">
-          <label>Apalancamiento Máx (x)</label>
-          <input type="number" id="leverageInput" value="3" step="1" min="1" max="5" />
-        </div>
-        <div class="field">
-          <label>Precio Entrada ($)</label>
+          <label>Entrada Recomendada ($)</label>
           <input type="number" id="entryInput" step="any" />
+          <span class="rec-hint" id="recEntryHint">Precio actual: --</span>
         </div>
         <div class="field">
-          <label>Stop Estructural ($)</label>
+          <label>Stop de Protección ($)</label>
           <input type="number" id="slInput" step="any" />
+          <span class="rec-hint" id="recSlHint">Límite de pérdida: --</span>
         </div>
-        <div class="field">
-          <label>Objetivo Largo ($)</label>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Objetivo de Ganancia / TP ($)</label>
           <input type="number" id="tpInput" step="any" />
+          <span class="rec-hint" id="recTpHint">Meta sugerida: --</span>
         </div>
       </div>
 
@@ -427,7 +458,7 @@ const FALLBACK_TOP20 = [
   "SUIUSDT","DOTUSDT","SHIBUSDT","LTCUSDT","BCHUSDT",
   "UNIUSDT","NEARUSDT","APTUSDT","ONDOUSDT","AAVEUSDT"
 ];
-const STORAGE_KEY = "rpx_swing_macro_v1_6";
+const STORAGE_KEY = "rpx_swing_macro_v2_0";
 
 let state = {
   top20: FALLBACK_TOP20.map((s, idx) => ({ rank: idx + 1, symbol: s, price: 0, volUsd: 0, changePct: 0 })),
@@ -509,7 +540,7 @@ async function loadTop20ByVolume() {
     "https://data-api.binance.vision/api/v3/ticker/24hr",
     "https://api.binance.com/api/v3/ticker/24hr"
   ];
-  const excluded = new Set(["USDCUSDT", "FDUSDUSDT", "USDEUSDT", "DAIUSDT", "TUSDUSDT", "BUSDUSDT"]);
+  const excluded = new Set(["USDCUSDT", "FDUSDUSDT", "USDEUSDT", "DAIUSDT", "TUSDUSDT", "BUSDUSDT", "SOXLUSDT", "SOXSUSDT", "TQQQUSDT", "SQQQUSDT"]);
 
   for (const url of endpoints) {
     const data = await fetchJsonWithTimeout(url, 5000);
@@ -857,66 +888,83 @@ function getCalendarDayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function buildDailySetupForAsset(sym, info) {
+const NON_CRYPTO_TICKERS = new Set(["SOXLUSDT", "SOXSUSDT", "TQQQUSDT", "SQQQUSDT", "SPYUSDT", "QQQUSDT"]);
+
+function getSelectedHorizon() {
+  const sel = document.getElementById("horizonSelect");
+  return sel ? sel.value : "1w";
+}
+
+function buildDailySetupForAsset(sym, info, horizon = getSelectedHorizon()) {
+  if (!sym || !sym.endsWith("USDT") || NON_CRYPTO_TICKERS.has(sym)) return null;
   if (!info || !info.candles || info.candles.length < 55) return null;
-  const last = info.last;
+
+  const topItem = state.top20.find(c => c.symbol === sym);
+  const realPrice = (topItem && topItem.price > 0) ? topItem.price : info.last;
+  if (!realPrice || realPrice <= 0) return null;
+
   const e20 = info.ema20[info.ema20.length - 1];
   const e50 = info.ema50[info.ema50.length - 1];
-  const sup = info.sup;
-  const res = info.res;
   const rsi = info.rsi;
-  const distToEma20Pct = Math.abs(last - e20) / Math.max(0.0001, last) * 100;
+  const isTwoWeeks = horizon === "2w";
+  const horizonLabel = isTwoWeeks ? "2 Semanas" : "1 Semana";
 
-  // Evaluar calidad de entrada swing (sin forzar cuando no hay ventaja clara)
-  let direction = null;
-  let setupType = "Sin entrada limpia · Esperar";
-  let quality = "ESPERAR";
+  // Volatilidad media diaria para proyectar 1 semana (7d) o 2 semanas (14d) sobre precio real
+  const recent = info.candles.slice(-30);
+  const avgRangePct = recent.reduce((acc, c) => acc + ((c.high - c.low) / Math.max(0.0001, c.close)), 0) / Math.max(1, recent.length);
+  const scaleMult = isTwoWeeks ? 1.55 : 1.0;
+  const maxMovePct = Math.min(isTwoWeeks ? 0.24 : 0.14, Math.max(isTwoWeeks ? 0.06 : 0.035, avgRangePct * (isTwoWeeks ? 6.5 : 4.2)));
+  const distToEma20Pct = Math.abs(info.last - e20) / Math.max(0.0001, info.last) * 100;
+
+  let direction = "LONG";
+  let setupType = `Planteamiento ${horizonLabel} · Estructura en vigilancia`;
+  let quality = "CAUTELA";
   let badge = "amber";
-  let entry = last;
-  let sl = Number(fmt(sup * 0.992, sym));
-  let tp = Number(fmt(res, sym));
-  let reason = "Precio en zona intermedia sin apoyo claro ni ruptura confirmada.";
+  let entry = Number(fmt(realPrice, sym));
+  let sl = Number(fmt(entry * (1 - maxMovePct * 0.45), sym));
+  let tp = Number(fmt(entry * (1 + maxMovePct * 0.95), sym));
+  let reason = `Proyección a ${horizonLabel} desde precio real $${entry}. Esperar confirmación estructural antes de escalar tamaño.`;
 
-  if (last > e20 && e20 > e50 && rsi >= 42 && rsi <= 68) {
+  if (info.last > e20 && e20 > e50 && rsi >= 40 && rsi <= 70) {
     direction = "LONG";
-    if (distToEma20Pct <= 2.2) {
-      setupType = "Pullback a EMA 20 en Tendencia";
-      quality = "ALTA";
-      badge = "green";
-      entry = Number(fmt(last, sym));
-      sl = Number(fmt(Math.min(e50 * 0.992, sup * 0.992), sym));
-      const riskDist = Math.max(entry * 0.005, entry - sl);
-      tp = Number(fmt(Math.max(res, entry + riskDist * 2.5), sym));
-      reason = `Tendencia alcista alineada y retroceso sano cerca de EMA 20 (${distToEma20Pct.toFixed(1)}%) con RSI en ${rsi.toFixed(0)}.`;
-    } else {
-      setupType = "Alcista extendido · Esperar retroceso";
-      quality = "CAUTELA";
-      badge = "amber";
-      entry = Number(fmt(e20 * 1.003, sym));
-      sl = Number(fmt(sup * 0.992, sym));
-      tp = Number(fmt(res, sym));
-      reason = `La tendencia es alcista pero el precio está alejado de EMA 20; mejor esperar acercamiento o soporte.`;
-    }
-  } else if (last < e20 && e20 < e50 && rsi >= 32 && rsi <= 58) {
+    const nearPullback = distToEma20Pct <= (isTwoWeeks ? 3.5 : 2.2);
+    quality = nearPullback ? "ALTA" : "CAUTELA";
+    badge = nearPullback ? "green" : "amber";
+    setupType = nearPullback
+      ? `LONG Swing ${horizonLabel} · Retroceso a EMA 20`
+      : `LONG Swing ${horizonLabel} · Alcista (esperar apoyo)`;
+    sl = Number(fmt(entry * (1 - Math.min(isTwoWeeks ? 0.09 : 0.055, maxMovePct * 0.48)), sym));
+    const riskDist = Math.max(entry * 0.008, entry - sl);
+    tp = Number(fmt(Math.max(entry + riskDist * 2.0, entry * (1 + maxMovePct * scaleMult * 0.7)), sym));
+    reason = nearPullback
+      ? `Tendencia alcista (EMA 20 > EMA 50) y zona cercana a media con RSI ${rsi.toFixed(0)}. Objetivo proyectado a ${horizonLabel}.`
+      : `Sesgo alcista a ${horizonLabel} con precio algo separado de EMA 20; vigilar retroceso para mejorar entrada.`;
+  } else if (info.last < e20 && e20 < e50 && rsi >= 30 && rsi <= 60) {
     direction = "SHORT";
-    if (distToEma20Pct <= 2.2) {
-      setupType = "Rechazo / Retesteo EMA 20 Bajista";
-      quality = "ALTA";
-      badge = "green";
-      entry = Number(fmt(last, sym));
-      sl = Number(fmt(Math.max(e50 * 1.008, res * 1.005), sym));
-      const riskDist = Math.max(entry * 0.005, sl - entry);
-      tp = Number(fmt(Math.min(sup * 0.99, entry - riskDist * 2.5), sym));
-      reason = `Estructura bajista intacta y retesteo de EMA 20 (${distToEma20Pct.toFixed(1)}%) con RSI controlado (${rsi.toFixed(0)}).`;
+    const nearPullback = distToEma20Pct <= (isTwoWeeks ? 3.5 : 2.2);
+    quality = nearPullback ? "ALTA" : "CAUTELA";
+    badge = nearPullback ? "green" : "amber";
+    setupType = nearPullback
+      ? `SHORT Swing ${horizonLabel} · Rechazo EMA 20`
+      : `SHORT Swing ${horizonLabel} · Bajista (esperar rebote)`;
+    sl = Number(fmt(entry * (1 + Math.min(isTwoWeeks ? 0.09 : 0.055, maxMovePct * 0.48)), sym));
+    const riskDist = Math.max(entry * 0.008, sl - entry);
+    tp = Number(fmt(Math.max(entry * 0.5, entry - Math.max(riskDist * 2.0, entry * maxMovePct * scaleMult * 0.7)), sym));
+    reason = nearPullback
+      ? `Estructura bajista (EMA 20 < EMA 50) y retesteo de EMA 20 con RSI ${rsi.toFixed(0)}. Objetivo proyectado a ${horizonLabel}.`
+      : `Sesgo bajista a ${horizonLabel}; esperar rebote hacia media para buscar mejor relación riesgo/beneficio.`;
+  } else {
+    direction = info.last >= e50 ? "LONG" : "SHORT";
+    quality = "ESPERAR";
+    badge = "amber";
+    if (direction === "SHORT") {
+      sl = Number(fmt(entry * 1.045, sym));
+      tp = Number(fmt(entry * 0.92, sym));
     } else {
-      setupType = "Bajista extendido · Esperar rebote";
-      quality = "CAUTELA";
-      badge = "amber";
-      entry = Number(fmt(e20 * 0.997, sym));
-      sl = Number(fmt(res * 1.005, sym));
-      tp = Number(fmt(sup, sym));
-      reason = `Sesgo bajista activo pero extendido; esperar rebote hacia media antes de plantear cortos.`;
+      sl = Number(fmt(entry * 0.955, sym));
+      tp = Number(fmt(entry * 1.08, sym));
     }
+    reason = `Mercado en rango/transición a ${horizonLabel} (RSI ${rsi.toFixed(0)}). Mantener bajo riesgo o esperar ruptura clara.`;
   }
 
   const riskSpan = Math.abs(entry - sl);
@@ -925,6 +973,8 @@ function buildDailySetupForAsset(sym, info) {
 
   return {
     sym,
+    horizon,
+    horizonLabel,
     direction,
     setupType,
     quality,
@@ -938,25 +988,22 @@ function buildDailySetupForAsset(sym, info) {
 }
 
 function renderDailyAnalysis(forceRefresh = false) {
+  const horizon = getSelectedHorizon();
+  const horizonLabel = horizon === "2w" ? "2 Semanas" : "1 Semana";
   const dayKey = getCalendarDayKey();
-  const cacheKey = "rpx_daily_analysis_cache_v1_4";
+  const cacheKey = "rpx_daily_analysis_cache_v1_9";
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch (e) {}
 
   const analyzedEntries = Object.entries(state.market)
-    .map(([sym, info]) => buildDailySetupForAsset(sym, info))
+    .map(([sym, info]) => buildDailySetupForAsset(sym, info, horizon))
     .filter(Boolean);
 
   const validCandidates = analyzedEntries
-    .filter(item => item.quality === "ALTA" && item.rr >= 2.0)
+    .filter(item => item.quality === "ALTA" && item.rr >= 1.8)
     .sort((a, b) => b.rr - a.rr);
 
-  const fallbackWatch = analyzedEntries
-    .filter(item => item.direction)
-    .sort((a, b) => b.rr - a.rr)
-    .slice(0, 3);
-
-  const listToShow = validCandidates.length ? validCandidates.slice(0, 4) : fallbackWatch;
+  const listToShow = (validCandidates.length ? validCandidates : analyzedEntries.slice().sort((a, b) => b.rr - a.rr)).slice(0, 4);
   const nowStr = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
   if (!cached || cached.dayKey !== dayKey || forceRefresh) {
@@ -964,37 +1011,37 @@ function renderDailyAnalysis(forceRefresh = false) {
     try { localStorage.setItem(cacheKey, JSON.stringify(cached)); } catch (e) {}
   }
 
-  document.getElementById("dailyUpdateMeta").textContent = `Corte diario: ${cached.dayKey} · Actualizado ${cached.updatedAt || nowStr}`;
-  document.getElementById("dailyCandidatesBadge").textContent = `${validCandidates.length} con alta confluencia`;
+  document.getElementById("dailyUpdateMeta").textContent = `Corte diario: ${cached.dayKey} · Horizonte: ${horizonLabel} · ${cached.updatedAt || nowStr}`;
+  document.getElementById("dailyCandidatesBadge").textContent = `${validCandidates.length} con alta confluencia (${horizonLabel})`;
   document.getElementById("dailyCandidatesBadge").className = validCandidates.length ? "pill green" : "pill amber";
 
   const summaryEl = document.getElementById("dailyBriefSummary");
   if (!analyzedEntries.length) {
-    summaryEl.textContent = "Cargando datos de mercado para construir el informe diario de posibles entradas...";
+    summaryEl.textContent = "Cargando pares USDT en tiempo real para construir el análisis a 1 semana y 2 semanas...";
   } else if (validCandidates.length) {
-    summaryEl.textContent = `Modelo Tendencia + Retroceso (R:B >= 1:2.0): ${validCandidates.length} setup(s) alineado(s) hoy. Revisa tamaño, bajo apalancamiento y límite de drawdown antes de ejecutar.`;
+    summaryEl.textContent = `Horizonte ${horizonLabel} sobre precios reales USDT: ${validCandidates.length} setup(s) de alta confluencia detectado(s). Pulsa "Cargar en Planificador" para ajustar tamaño y riesgo.`;
   } else {
-    summaryEl.textContent = "Sin setups limpios con R:B >= 1:2.0 hoy: el modelo prioriza preservar capital y esperar retroceso o estructura clara en vez de forzar entradas.";
+    summaryEl.textContent = `Horizonte ${horizonLabel} sobre precios reales USDT: sin setups de alta confluencia inmediata; se muestran los mejores planteamientos de vigilancia a ${horizonLabel} sin forzar entradas.`;
   }
 
   const grid = document.getElementById("dailySetupsGrid");
   if (!listToShow.length) {
-    grid.innerHTML = `<div style="background:var(--bg-main); border:1px solid var(--border); border-radius:12px; padding:12px; font-size:12px; color:var(--text-muted);">Sin señales estructuradas por el momento. Esperar confirmación en gráficos de 4H/1D.</div>`;
+    grid.innerHTML = `<div style="background:var(--bg-main); border:1px solid var(--border); border-radius:12px; padding:12px; font-size:12px; color:var(--text-muted);">Cargando velas USDT...</div>`;
     return;
   }
 
   grid.innerHTML = listToShow.map(item => `
     <div style="background:var(--bg-main); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-        <strong>${item.sym.replace("USDT", "")}/USDT · ${item.direction || "VIGILAR"}</strong>
+        <strong>${item.sym} · ${item.direction} (${item.horizonLabel})</strong>
         <span class="pill ${item.badge}">${item.quality} · 1:${item.rr.toFixed(1)}</span>
       </div>
       <div style="font-size:12px; font-weight:700; color:var(--text-main);">${item.setupType}</div>
       <p style="font-size:11px; color:var(--text-muted); line-height:1.4;">${item.reason}</p>
       <div style="font-size:11px; font-variant-numeric:tabular-nums; color:var(--text-muted); display:flex; justify-content:space-between; gap:4px; flex-wrap:wrap;">
-        <span>IN: <strong style="color:var(--accent);">$${item.entry}</strong></span>
+        <span>IN Real: <strong style="color:var(--accent);">$${item.entry}</strong></span>
         <span>SL: <strong style="color:var(--red);">$${item.sl}</strong></span>
-        <span>TP: <strong style="color:var(--green);">$${item.tp}</strong></span>
+        <span>TP ${item.horizonLabel}: <strong style="color:var(--green);">$${item.tp}</strong></span>
       </div>
       <button type="button" onclick="applyDailyCandidate('${item.sym}', ${item.entry}, ${item.sl}, ${item.tp})" style="margin-top:auto; padding:5px 10px; font-size:11px;">
         Cargar en Planificador
@@ -1064,10 +1111,31 @@ function updateActiveHeaderAndVerdict(sym, resetPlanner = false) {
   document.getElementById("mRsi").textContent = info.rsi.toFixed(1);
   document.getElementById("rangeInfo").textContent = `Soporte Mayor: $${fmt(info.sup, sym)} | Resistencia Mayor: $${fmt(info.res, sym)}`;
 
+  const recLev = info.trend === "Lateral" ? 1 : (info.score === 3 ? 3 : 2);
+  const safeEntry = Math.max(0.0001, Number(info.suggestedEntry) || Number(info.last) || 1);
+  const rawSl = Number(info.suggestedSl);
+  const safeSl = (!isNaN(rawSl) && rawSl > 0 && Math.abs(rawSl - safeEntry) / safeEntry <= 0.12)
+    ? rawSl
+    : (info.trend === "Bajista" ? safeEntry * 1.025 : safeEntry * 0.975);
+  const rawTp = Number(info.suggestedTp);
+  const safeTp = (!isNaN(rawTp) && rawTp > 0 && Math.abs(rawTp - safeEntry) / safeEntry <= 0.35)
+    ? rawTp
+    : (info.trend === "Bajista" ? safeEntry * 0.94 : safeEntry * 1.06);
+
+  document.getElementById("recLevHint").textContent = `Recomendado: ${recLev}x`;
+  document.getElementById("recEntryHint").textContent = `Recomendada: $${fmt(safeEntry, sym)}`;
+  document.getElementById("recSlHint").textContent = `Recomendado: $${fmt(safeSl, sym)}`;
+  document.getElementById("recTpHint").textContent = `Recomendado: $${fmt(safeTp, sym)}`;
+
+  state.recommended = {
+    lev: recLev,
+    entry: Number(fmt(safeEntry, sym)),
+    sl: Number(fmt(safeSl, sym)),
+    tp: Number(fmt(safeTp, sym))
+  };
+
   if (resetPlanner) {
-    document.getElementById("entryInput").value = fmt(info.suggestedEntry, sym);
-    document.getElementById("slInput").value = fmt(info.suggestedSl, sym);
-    document.getElementById("tpInput").value = fmt(info.suggestedTp, sym);
+    applyRecommendedToPlanner();
   }
   recalcPlan();
 }
@@ -1090,6 +1158,34 @@ async function selectSymbol(sym, resetPlanner = false) {
   drawChart();
   connectLiveStreams();
 }
+
+
+function applyRecommendedToPlanner() {
+  const rec = state.recommended;
+  if (!rec) return;
+  document.getElementById("leverageInput").value = rec.lev;
+  document.getElementById("entryInput").value = rec.entry;
+  document.getElementById("slInput").value = rec.sl;
+  document.getElementById("tpInput").value = rec.tp;
+  recalcPlan();
+}
+
+function syncCapChips() {
+  const curVal = Number(document.getElementById("accBalance").value);
+  document.querySelectorAll(".cap-chip").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.cap) === curVal);
+  });
+}
+
+document.querySelectorAll(".cap-chip").forEach(btn => {
+  btn.onclick = () => {
+    document.getElementById("accBalance").value = btn.dataset.cap;
+    syncCapChips();
+    recalcPlan();
+  };
+});
+document.getElementById("accBalance").addEventListener("input", syncCapChips);
+document.getElementById("resetRecommendedBtn").onclick = applyRecommendedToPlanner;
 
 function recalcPlan() {
   const bal = parseFloat(document.getElementById("accBalance").value) || 50000;
@@ -1271,6 +1367,7 @@ document.addEventListener("click", e => {
 });
 
 document.getElementById("tfSelect").onchange = e => { state.tf = e.target.value; refreshAll(); };
+document.getElementById("horizonSelect").onchange = () => renderDailyAnalysis(false);
 document.getElementById("refreshBtn").onclick = () => { refreshAll(); renderDailyAnalysis(true); };
 ["accBalance", "riskPct", "leverageInput", "entryInput", "slInput", "tpInput"].forEach(id => {
   document.getElementById(id).oninput = recalcPlan;
@@ -1307,7 +1404,7 @@ document.getElementById("downloadBtn").onclick = () => {
   const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "RPX_Swing_Macro_v1_6.html";
+  a.download = "RPX_Swing_Macro_v2_0.html";
   a.click();
 };
 
